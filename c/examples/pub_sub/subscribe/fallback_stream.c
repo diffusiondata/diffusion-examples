@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,7 +52,7 @@ static int on_value(
 {
     char *old_value_json_string;
     if (old_value == NULL) {
-        old_value_json_string = "NULL";
+        old_value_json_string = strdup("NULL");
     }
     else {
         to_diffusion_json_string(old_value, &old_value_json_string, NULL);
@@ -60,7 +60,7 @@ static int on_value(
 
     char *new_value_json_string;
     if (new_value == NULL) {
-        new_value_json_string = "NULL";
+        new_value_json_string = strdup("NULL");
     }
     else {
         to_diffusion_json_string(new_value, &new_value_json_string, NULL);
@@ -71,13 +71,9 @@ static int on_value(
         topic_path, old_value_json_string, new_value_json_string
     );
 
-    if (old_value != NULL) {
-        free(old_value_json_string);
-    }
+    free(old_value_json_string);
+    free(new_value_json_string);
 
-    if (new_value != NULL) {
-        free(new_value_json_string);
-    }
     return HANDLER_SUCCESS;
 }
 

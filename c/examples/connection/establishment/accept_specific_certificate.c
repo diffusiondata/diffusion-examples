@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,18 +35,26 @@
 
 #else
     char *os_dirname(char *path) {
-        size_t len = 500;
-        char *result = calloc(len, sizeof(char));
+        char drive[_MAX_DRIVE];
+        char folder[_MAX_DIR];
         _splitpath_s(
-            path, NULL, 0, result, len, NULL, 0, NULL, 0
+            path, drive, _MAX_DRIVE, folder, _MAX_DIR, NULL, 0, NULL, 0
         );
-        char last_char = result[strlen(result) - 1];
-        if (last_char == '\\') {
-            char *trimmed_result = calloc(strlen(result), sizeof(char));
-            memmove(trimmed_result, result, strlen(result) - 1);
-            free(result);
-            return trimmed_result;
+        size_t folder_len = strlen(folder);
+        if (folder_len > 1 && folder[folder_len - 1] == '\\') {
+            folder[--folder_len] = '\0';
         }
+        // as dirname does, a path without a folder gives "." ("C:." with a drive)
+        if (folder_len == 0) {
+            folder[0] = '.';
+            folder[1] = '\0';
+            folder_len = 1;
+        }
+        // the drive is kept: without it, the folder resolves against the current drive
+        size_t drive_len = strlen(drive);
+        char *result = calloc(drive_len + folder_len + 1, sizeof(char));
+        memmove(result, drive, drive_len);
+        memmove(result + drive_len, folder, folder_len);
         return result;
     }
 #endif
@@ -71,6 +79,7 @@ void run_example(
 
     free(certificate_relative_path);
     free(target_folder_path);
+    free(executable_folder_path);
 
     DIFFUSION_ERROR_T error = { 0 };
     SESSION_T *session = session_create(

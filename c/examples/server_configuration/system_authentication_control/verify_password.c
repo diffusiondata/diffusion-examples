@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -103,12 +103,13 @@ void run_example(
     CREDENTIALS_T *new_invalid_control_credentials =
         credentials_create_password("new_password");
 
-    DIFFUSION_ERROR_T error = { 0 };
+    DIFFUSION_ERROR_T *error = calloc(1, sizeof(DIFFUSION_ERROR_T));
     SESSION_T *new_invalid_control_session = session_create(
-        url, "control", new_invalid_control_credentials, NULL, NULL, &error
+        url, "control", new_invalid_control_credentials, NULL, NULL, error
     );
     printf("Error while attempting to establish session:\n");
-    printf("\t%d: %s\n", error.code, error.message);
+    printf("\t%d: %s\n", error->code, error->message);
+    diffusion_error_free(error);
     credentials_free(new_invalid_control_credentials);
 
 

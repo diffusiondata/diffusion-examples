@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -83,5 +83,9 @@ void run_example(
     session_close(session, NULL);
     session_free(session);
 
+    diffusion_remote_server_free(remote_server);
+
+    diffusion_remote_server_builder_free(builder);
+    list_free(urls, NULL);
     MUTEX_TERMINATE
 }

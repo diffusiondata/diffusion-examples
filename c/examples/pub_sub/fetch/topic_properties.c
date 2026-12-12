@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -36,6 +36,9 @@ static int on_fetch_result(
         char *topic_path = diffusion_topic_result_get_path(topic_result);
         TOPIC_SPECIFICATION_T *spec = diffusion_topic_result_get_specification(topic_result);
         HASH_T *properties = topic_specification_get_properties(spec);
+        if (properties == NULL) {
+            continue;
+        }
 
         if (properties->size == 0) {
             printf("%s has no non-default properties.\n", topic_path);
@@ -49,7 +52,7 @@ static int on_fetch_result(
             }
             free(keys);
         }
-        hash_free(properties, NULL, NULL);
+        hash_free(properties, free, free);
     }
     list_free(results, (void (*)(void *))diffusion_topic_result_free);
     MUTEX_BROADCAST

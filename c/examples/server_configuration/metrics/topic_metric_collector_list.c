@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -167,5 +167,7 @@ void run_example(
     session_close(session, NULL);
     session_free(session);
 
+    diffusion_topic_metric_collector_free(collector_1);
+    diffusion_topic_metric_collector_free(collector_2);
     MUTEX_TERMINATE
 }

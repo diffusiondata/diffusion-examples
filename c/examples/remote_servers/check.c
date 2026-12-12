@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,8 +39,6 @@ static int on_remote_servers_listed(
         LIST_T *remote_servers,
         void *context)
 {
-    g_remote_server_names = list_create();
-
     int size = list_get_size(remote_servers);
 
     for (int i = 0; i < size; i++) {
@@ -177,6 +175,8 @@ void run_example(
     diffusion_create_remote_server(session, params_create_2, NULL);
     MUTEX_WAIT
 
+    g_remote_server_names = list_create();
+
     DIFFUSION_LIST_REMOTE_SERVERS_PARAMS_T params_list = {
         .on_remote_servers_listed = on_remote_servers_listed,
         .on_error = on_error
@@ -207,5 +207,9 @@ void run_example(
     session_free(session);
     credentials_free(server_credentials);
 
+    diffusion_remote_server_free(remote_server_1);
+    diffusion_remote_server_free(remote_server_2);
+
+    diffusion_remote_server_builder_free(builder);
     MUTEX_TERMINATE
 }

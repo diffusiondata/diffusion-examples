@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,7 +52,7 @@ static int on_json_value(
 {
     char *old_value_string;
     if (old_value == NULL) {
-        old_value_string = "NULL";
+        old_value_string = strdup("NULL");
     }
     else {
         DIFFUSION_TIME_SERIES_EVENT_T *old_event;
@@ -62,11 +62,14 @@ static int on_json_value(
              diffusion_time_series_event_get_value(old_event);
 
         to_diffusion_json_string(old_event_value, &old_value_string, NULL);
+
+        diffusion_time_series_event_free(old_event);
+        diffusion_value_free(old_event_value);
     }
 
     char *new_value_string;
     if (new_value == NULL) {
-        new_value_string = "NULL";
+        new_value_string = strdup("NULL");
     }
     else {
         DIFFUSION_TIME_SERIES_EVENT_T *new_event;
@@ -76,6 +79,9 @@ static int on_json_value(
              diffusion_time_series_event_get_value(new_event);
 
         to_diffusion_json_string(new_event_value, &new_value_string, NULL);
+
+        diffusion_time_series_event_free(new_event);
+        diffusion_value_free(new_event_value);
     }
 
     printf(
@@ -83,13 +89,9 @@ static int on_json_value(
         topic_path, old_value_string, new_value_string
     );
 
-    if (old_value != NULL) {
-        free(old_value_string);
-    }
+    free(old_value_string);
+    free(new_value_string);
 
-    if (new_value != NULL) {
-        free(new_value_string);
-    }
     return HANDLER_SUCCESS;
 }
 
@@ -107,6 +109,7 @@ static int on_append(
         const DIFFUSION_TIME_SERIES_EVENT_METADATA_T *event_metadata,
         void *context)
 {
+        MUTEX_BROADCAST
         return HANDLER_SUCCESS;
 }
 

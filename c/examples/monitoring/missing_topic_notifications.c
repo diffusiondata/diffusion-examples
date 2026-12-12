@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -90,6 +90,7 @@ void run_example(
 
     session_close(g_control_session, NULL);
     session_free(g_control_session);
+    conversation_id_free(missing_topic_cid);
     free(value_stream_ptr);
 
     session_close(admin_session, NULL);

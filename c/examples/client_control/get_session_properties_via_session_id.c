@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,7 +30,7 @@ static int on_session_properties(
 {
     printf("Received the following session properties:\n");
     utils_print_hash(
-        response->properties, context, utils_print_string
+        response->properties, context, utils_print_string, false
     );
     MUTEX_BROADCAST
     return HANDLER_SUCCESS;

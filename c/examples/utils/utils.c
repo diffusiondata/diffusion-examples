@@ -1,6 +1,4 @@
 #include "utils.h"
-#include "regexp9.h"
-
 
 static int on_topic_update_add_and_set(
     DIFFUSION_TOPIC_CREATION_RESULT_T result,
@@ -88,6 +86,7 @@ static int on_unsubscription(
     char *unsubscription_reason = hash_num_get(unsubscription_reason_map, reason);
 
     printf("Unsubscribed from %s due to %s.\n", topic_path, unsubscription_reason);
+    hash_num_free(unsubscription_reason_map, NULL);
     return HANDLER_SUCCESS;
 }
 
@@ -201,6 +200,7 @@ static int on_remote_server_created(
 {
     char *name = diffusion_remote_server_get_name(remote_server);
     printf("Remote server %s created.\n", name);
+    free(name);
     MUTEX_BROADCAST
     return HANDLER_SUCCESS;
 }
@@ -234,7 +234,7 @@ static int on_fetch_result_topic_properties(
             }
             free(keys);
         }
-        hash_free(properties, NULL, NULL);
+        hash_free(properties, free, free);
     }
     list_free(results, (void (*)(void *))diffusion_topic_result_free);
     MUTEX_BROADCAST
@@ -312,7 +312,7 @@ static int on_session_properties(
         printf("Received the following session properties:\n");
     }
     utils_print_hash(
-        response->properties, context, utils_print_string
+        response->properties, context, utils_print_string, false
     );
     MUTEX_BROADCAST
     return HANDLER_SUCCESS;
@@ -1095,16 +1095,18 @@ double utils_random_double(void)
 
 const char *utils_print_global_permission(void *value)
 {
-    uint32_t *ptr = (uint32_t *) value;
-    GLOBAL_PERMISSIONS_T permission = *ptr;
-    return SECURITY_GLOBAL_PERMISSIONS_NAMES[permission];
+    if (value == NULL) {
+        return "Unknown value";
+    }
+    return SECURITY_GLOBAL_PERMISSIONS_NAMES[*((unsigned char *)value)];
 }
 
 const char *utils_print_path_permission(void *value)
 {
-    uint32_t *ptr = (uint32_t *) value;
-    PATH_PERMISSIONS_T permission = *ptr;
-    return SECURITY_PATH_PERMISSIONS_NAMES[permission];
+    if (value == NULL) {
+        return "Unknown value";
+    }
+    return SECURITY_PATH_PERMISSIONS_NAMES[*((unsigned char *)value)];
 }
 
 const char *utils_print_string(void *value)
@@ -1124,9 +1126,11 @@ LIST_T *utils_set_to_list(
     SET_T *set)
 {
     LIST_T *result = list_create();
-    for (void **entry = set_values(set); *entry != NULL; entry++ ) {
+    void *entries = set_values(set);
+    for (void **entry = entries; *entry != NULL; entry++ ) {
         list_append_last(result, *entry);
     }
+    free(entries);
     return result;
 }
 
@@ -1138,23 +1142,18 @@ char *utils_set_to_string(
     if (set == NULL) {
         return NULL;
     }
-    size_t current_size = set->size * 10;
-    size_t used = 0;
-    char *result = calloc(current_size, sizeof(char));
-    for (void **entry = set_values(set); *entry != NULL; entry++ ) {
+    BUF_T *buffer = buf_create();
+    void *entries = set_values(set);
+    for (void **entry = entries; *entry != NULL; entry++ ) {
         const char *entry_string = print_function(*entry);
-        size_t remaining = current_size - used - 1;
-        size_t required = strlen(entry_string) + ((used > 0) ? 1 : 0);
-        if (remaining < required ) {
-            // not enough space, realloc string
-            current_size += required;
-            result = realloc(result, current_size);
-        }
-        char *prefix = ((used == 0) ? "" : " ");
-        sprintf(result + used, "%s%s", prefix, entry_string);
-        used += required;
+        char *prefix = ((buffer->len == 0) ? "" : " ");
+        buf_sprintf(buffer, "%s%s", prefix, entry_string);
     }
-    result[used] = 0;
+    free(entries);
+
+    char *result = buf_as_string(buffer);
+    buf_free(buffer);
+
     return result;
 }
 
@@ -1196,7 +1195,7 @@ void utils_print_security_roles(
 
         printf("\t\tPath Permissions:\n");
         utils_print_hash(
-            role->path_permissions, NULL, utils_print_path_permission_set
+            role->path_permissions, NULL, utils_print_path_permission_set, true
         );
 
         printf("\t\tLocking Principal: %s\n", role->locking_principal);
@@ -1207,14 +1206,18 @@ void utils_print_security_roles(
 void utils_print_hash(
     HASH_T *hash,
     const char *pattern,
-    print_fn print_function)
+    print_fn print_function,
+    bool free_value_string)
 {
     char **keys = hash_keys(hash);
     for(char **ptr = keys; *ptr != NULL; ptr++) {
-        if (pattern == NULL || utils_string_matches_regex(pattern, *ptr)) {
+        if (pattern == NULL || strncmp(*ptr, pattern, strlen(pattern)) == 0) {
             void *value = hash_get(hash, *ptr);
-            const char *value_string = print_function(value);
+            char *value_string = (char *) print_function(value);
             printf("\t%s: %s\n", *ptr, value_string);
+            if (free_value_string) {
+                free(value_string);
+            }
         }
     }
     free(keys);
@@ -1231,16 +1234,6 @@ bool utils_string_starts_with(
 }
 
 
-bool utils_string_matches_regex(
-    const char *pattern,
-    const char *string)
-{
-    Resub rs[1];
-    Reprog *p = regcomp9((char *) pattern);
-    memset(rs, 0, sizeof(Resub));
-    return regexec9(p, (char *) string, rs, 1);
-}
-
 char *utils_list_to_string(LIST_T *list)
 {
     if (list == NULL) {
@@ -1249,7 +1242,7 @@ char *utils_list_to_string(LIST_T *list)
     int list_size = list_get_size(list);
     size_t current_size = list_size * 10;
     size_t used = 0;
-    char *result = calloc(current_size, sizeof(char));
+    char *result = calloc(current_size + 1, sizeof(char));
     for (int i = 0; i < list_size; i++) {
         char *entry = list_get_data_indexed(list, i);
         size_t remaining = current_size - used - 1;
@@ -1257,7 +1250,12 @@ char *utils_list_to_string(LIST_T *list)
         if (remaining < required ) {
             // not enough space, realloc string
             current_size += required;
-            result = realloc(result, current_size);
+            char *new_ptr = realloc(result, current_size);
+            if (new_ptr == NULL) {
+                LOG("realloc failed to acquire memory");
+                exit(EXIT_FAILURE);
+            }
+            result = new_ptr;
         }
         char *prefix = ((used == 0) ? "" : " ");
         sprintf(result + used, "%s%s", prefix, entry);
@@ -1278,34 +1276,56 @@ char *utils_path_to_folder(
     const char *path,
     const char *folder)
 {
+    // strtok writes into its argument, so tokenize a copy, not the caller's string.
+    char *path_copy = OS_STRDUP(path);
     LIST_T *components = list_create();
-    char *token = strtok((char *) path, OS_PATH_SEPARATOR);
+    char *token = strtok(path_copy, OS_PATH_SEPARATOR);
     size_t components_total_len = 0;
+
+    // The deepest match, not the first: a packaged bundle can be unpacked below a
+    // folder of the same name (packaging/test/target/c/target/bin).
+    int folder_size = 0;
+    size_t folder_len = 0;
 
     while (token != NULL) {
         list_append_last(components, OS_STRDUP(token));
         components_total_len += strlen(token);
         if (strcmp(token, folder) == 0) {
-            // we have the needed path, stop here
-            break;
+            folder_size = list_get_size(components);
+            folder_len = components_total_len;
         }
         token = strtok(NULL, OS_PATH_SEPARATOR);
     }
+    free(path_copy);
 
-    int size = list_get_size(components);
-    size_t string_len = components_total_len + (size + 1) * strlen(OS_PATH_SEPARATOR) + 1;
+    // No component matched - fall back to the whole path, as before.
+    int size = folder_size > 0 ? folder_size : list_get_size(components);
+    size_t total_len = folder_size > 0 ? folder_len : components_total_len;
+
+    // The path's root is kept and a relative path gets none: "/" on POSIX,
+    // "\" or the "\\" of a UNC path on Windows.
+    size_t root_len = strspn(path, OS_PATH_SEPARATOR);
+    #ifdef WIN32
+        size_t max_root_len = 2;
+    #else
+        size_t max_root_len = 1;
+    #endif
+    if (root_len > max_root_len) {
+        root_len = max_root_len;
+    }
+
+    size_t string_len = root_len + total_len + size * strlen(OS_PATH_SEPARATOR) + 1;
     char *result = calloc(string_len + 1, sizeof(char));
+    memmove(result, path, root_len);
 
     for (int i = 0; i < size; i++) {
         char *component = (char *) list_get_data_indexed(components, i);
-        #ifdef WIN32
-            if (i != 0) {
-                OS_STRCAT(result, string_len, OS_PATH_SEPARATOR);
-            }
-        #else
+        if (i != 0) {
             OS_STRCAT(result, string_len, OS_PATH_SEPARATOR);
-        #endif
+        }
         OS_STRCAT(result, string_len, component);
     }
+
+    list_free(components, free);
     return result;
 }

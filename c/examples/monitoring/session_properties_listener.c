@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,7 +52,7 @@ static int on_session_open(
     char *session_id = session_id_to_string(&request->session_id);
     printf("Session %s is now open with the following properties:\n", session_id);
     utils_print_hash(
-        request->properties, NULL, utils_print_string
+        request->properties, NULL, utils_print_string, false
     );
 
     free(session_id);
@@ -74,7 +74,7 @@ static int on_session_update(
     char *session_id = session_id_to_string(&request->session_id);
     printf("Session %s has been updated (%s) with the following properties:\n", session_id, update_type);
     utils_print_hash(
-        request->properties, NULL, utils_print_string
+        request->properties, NULL, utils_print_string, false
     );
 
     free(session_id);
@@ -107,7 +107,7 @@ static int on_session_close(
     char *session_id = session_id_to_string(&request->session_id);
     printf("Session %s has been closed (%s) with the following properties:\n", session_id, close_reason);
     utils_print_hash(
-        request->properties, NULL, utils_print_string
+        request->properties, NULL, utils_print_string, false
     );
 
     free(session_id);

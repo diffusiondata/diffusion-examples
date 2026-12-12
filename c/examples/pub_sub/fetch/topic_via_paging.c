@@ -1,5 +1,5 @@
 /**
- * Copyright © 2024 DiffusionData Ltd.
+ * Copyright © 2024 - 2026 DiffusionData Ltd.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,10 +41,11 @@ static int on_fetch_result(
         char *topic_path = diffusion_topic_result_get_path(topic_result);
         DIFFUSION_VALUE_T *value = diffusion_topic_result_get_value(topic_result);
 
-        char *string_value;
+        char *string_value = NULL;
         read_diffusion_string_value(value, &string_value, NULL);
 
         printf("%s: %s\n", topic_path, string_value);
+        free(string_value);
     }
 
     if (diffusion_fetch_result_has_more(fetch_result)) {
@@ -66,6 +67,10 @@ static int on_fetch_result(
         };
 
         diffusion_fetch_request_fetch(g_session, fetch_params);
+    }
+    else {
+        printf("All pages loaded. Fetch complete\n");
+        MUTEX_BROADCAST
     }
     list_free(results, (void (*)(void *))diffusion_topic_result_free);
 
